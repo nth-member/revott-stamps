@@ -99,11 +99,12 @@ Vary Y, vary X, or both: every pair in the request is stamped.</p>
   <h2>GLOBAL — stamping with your own turning point and units</h2>
   <p class="note">Every pair reads Z = Ztp + Uy·Y + Ux·X. REVOTT's own setting is Ztp = 14160.0 and Uy = Ux = 100 days; set
     any of them here, each unit on its own, enter Y and X below, and STAMP. Y, X and the keys themselves are never altered:
-    Ztp and the units only place them in time.</p>
+    Ztp and the units only place them in time. Ztp and each unit may be written as a decimal or as a ratio, as 74280/7
+    or 17640/48.3.</p>
   <div class="grid" style="margin-top:12px">
     <div>
       <label for="ztp">Z turning point, Ztp (TNLDY)</label>
-      <input id="ztp" class="mono" value="14160.0" inputmode="decimal" style="width:100%">
+      <input id="ztp" class="mono" value="14160.0" style="width:100%">
       <p class="note mono" id="ztpnote"></p>
     </div>
     <div>
@@ -114,7 +115,7 @@ Vary Y, vary X, or both: every pair in the request is stamped.</p>
         <option value="17640/48.3">17640/48.3 D — yG</option>
         <option value="other">another value</option>
       </select>
-      <input id="ucy" class="mono" value="365.25" inputmode="decimal" aria-label="Uy in days: a decimal or a ratio, as 17640/48.3" style="width:100%;margin-top:6px" hidden>
+      <input id="ucy" class="mono" value="365.25" aria-label="Uy in days: a decimal or a ratio, as 17640/48.3" style="width:100%;margin-top:6px" hidden>
       <p class="note mono" id="unotey"></p>
     </div>
     <div>
@@ -125,7 +126,7 @@ Vary Y, vary X, or both: every pair in the request is stamped.</p>
         <option value="17640/48.3">17640/48.3 D — yG</option>
         <option value="other">another value</option>
       </select>
-      <input id="ucx" class="mono" value="365.25" inputmode="decimal" aria-label="Ux in days: a decimal or a ratio, as 17640/48.3" style="width:100%;margin-top:6px" hidden>
+      <input id="ucx" class="mono" value="365.25" aria-label="Ux in days: a decimal or a ratio, as 17640/48.3" style="width:100%;margin-top:6px" hidden>
       <p class="note mono" id="unotex"></p>
     </div>
   </div>
@@ -284,13 +285,22 @@ let MODE = "stamp", U_D = 100;                            // the tab, and Ux in 
 const XSEC = () => U_D * 86400;                           // seconds in one X
 const uStr = a => $("#um" + a).value === "other" ? $("#uc" + a).value.trim() : $("#um" + a).value;     // a: "y" or "x"
 const uName = a => UNAMES[uStr(a)] || uStr(a) + " D";
-const ztpStr = () => $("#ztp").value.trim();
-const ZTP_OK = () => /^-?\d+(\.\d+)?$/.test(ztpStr());
+const ztpStr = () => $("#ztp").value.trim().replace(/\s*\/\s*/, "/");
+/* Ztp exactly, as [n, d] (BigInts, d > 0): a decimal, as 14160.0, or a ratio of two, as 74280/7 (stamp.js ztpOf);
+   null when it is neither. */
+function ztpFrac(s) {
+  if (!/^-?\d+(\.\d+)?(\/\d+(\.\d+)?)?$/.test(s)) return null;
+  const [a, b] = s.split("/"), p = Yg.frac(a), q = b === undefined ? [1n, 1n] : Yg.frac(b);
+  return q[0] === 0n ? null : [p[0] * q[1], p[1] * q[0]];
+}
+const ztpNum = s => { const f = ztpFrac(s); return f ? Number(f[0]) / Number(f[1]) : NaN; };
+const ZTP_OK = () => ztpFrac(ztpStr()) !== null;
+const ztpIsRevott = () => { const f = ztpFrac(ztpStr()); return f !== null && f[0] === 14160n * f[1]; };
 function unitNum(str) {
   if (!/^\d+(\.\d+)?(\s*\/\s*\d+(\.\d+)?)?$/.test(str)) return NaN;
   const [a, b] = str.split("/").map(Number); return b === undefined ? a : a / b;
 }
-const isDefault = () => Number(ztpStr()) === 14160 && unitNum(uStr("y")) === 100 && unitNum(uStr("x")) === 100;
+const isDefault = () => ztpIsRevott() && unitNum(uStr("y")) === 100 && unitNum(uStr("x")) === 100;
 const gForm = () => ztpStr() + " + " + uStr("y") + "·Y + " + uStr("x") + "·X";
 function setGlobal(keepWindow = true) {
   const sec = keepWindow ? Number($("#eps").value) * XSEC() : null, before = U_D;
@@ -300,8 +310,10 @@ function setGlobal(keepWindow = true) {
   const bad = "must be a positive decimal, or a ratio as 17640/48.3";
   $("#unotey").textContent = uy > 0 ? "1 Y = " + human(uy * 86400) + "; 0.01 Y = " + human(uy * 864) : "Uy " + bad;
   $("#unotex").textContent = ux > 0 ? "1 X = " + human(ux * 86400) + "; 0.0001 X = " + human(ux * 8.64) : "Ux " + bad;
-  const z0 = Number(ztpStr()), at = ZTP_OK() && Math.abs(z0) < 2.9e6 ? Yg.instantsOf(ztpStr()) : [];
-  $("#ztpnote").textContent = !ZTP_OK() ? "Ztp must be a plain decimal" : at.length ? "TNLDY " + z0 + " = " + at.map(when).join(" and ") + " Nsukka" : "TNLDY " + z0 + " is passed over at a recalibration";
+  const zf = ztpFrac(ztpStr()), z0 = ztpNum(ztpStr()), at = zf && Math.abs(z0) < 2.9e6 ? Yg.instantsOfFrac(zf[0], zf[1]) : [];
+  const zl = !zf || !ztpStr().includes("/") ? String(z0)            // a ratio is shown with its value to 6 places
+    : ztpStr() + ((zf[0] * 1000000n) % zf[1] === 0n ? " = " : " ≈ ") + trim(z0.toFixed(6));
+  $("#ztpnote").textContent = !zf ? "Ztp must be a decimal, as 14160.0, or a ratio, as 74280/7" : at.length ? "TNLDY " + zl + " = " + at.map(when).join(" and ") + " Nsukka" : "TNLDY " + zl + " is passed over at a recalibration";
   $("#zf").textContent = g ? gForm() : "14160 + 100·(Y + X)";
   $("#gform").textContent = "Z = " + gForm() + (isDefault() ? "   — REVOTT's setting" : "");
   const dflt = !(uy > 0 && ux > 0 && ZTP_OK()) || isDefault();
@@ -312,7 +324,7 @@ function setGlobal(keepWindow = true) {
 }
 function globalPair() {
   if ($("#ym").value !== "value" || $("#xm").value !== "key") { $("#gpair").textContent = "With one Y value and one key chosen below, their TNLDY under this setting is shown here."; return; }
-  const y = Number($("#yv").value), x = Number($("#xk").value), z = Number(ztpStr()) + unitNum(uStr("y")) * y + unitNum(uStr("x")) * x;
+  const y = Number($("#yv").value), x = Number($("#xk").value), z = ztpNum(ztpStr()) + unitNum(uStr("y")) * y + unitNum(uStr("x")) * x;
   if (!isFinite(z)) { $("#gpair").textContent = ""; return; }
   const zs = z.toFixed(6), at = Math.abs(z) < 2.9e6 ? Yg.instantsOf(zs) : [];
   $("#gpair").textContent = "This pair: Y " + $("#yv").value + ", X " + $("#xk").value + " → Z = " + trim(zs) + (at.length ? " = " + at.map(when).join(" and ") + " Nsukka" : " (no instant)") + ".";
@@ -366,7 +378,7 @@ function request() {
     : xm === "layer" ? { mode: "layer", layer: $("#xl").value, hidden: $("#xh").value } : { mode: "all" };
   const r = { y, x, eps: $("#eps").value.trim(), clock: $("#clk").value, domains: [...doms].sort() };
   if (MODE === "global") {                                // REVOTT's setting is left out of the request
-    if (Number(ztpStr()) !== 14160 || !ZTP_OK()) r.ztp = ztpStr();
+    if (!ztpIsRevott()) r.ztp = ztpStr();
     if (unitNum(uStr("y")) !== 100) r.unit_y = uStr("y");
     if (unitNum(uStr("x")) !== 100) r.unit_x = uStr("x");
   }
@@ -393,13 +405,14 @@ function check(r) {
   if (r.y.mode === "range" && !(Number(r.y.step) > 0)) return "The Y step must be positive.";
   if (r.y.mode === "range" && (Number(r.y.to) - Number(r.y.from)) / Number(r.y.step) > 36000) return "That Y range has more than 36 000 steps; widen the step.";
   if (!(Number(r.eps) > 0)) return "ε must be positive.";
-  if (r.ztp !== undefined && !num.test(r.ztp)) return "GLOBAL: Ztp must be a plain decimal, as 14160.0.";
+  const zt = r.ztp === undefined ? 14160 : ztpNum(String(r.ztp).trim().replace(/\s*\/\s*/, "/"));
+  if (!isFinite(zt)) return "GLOBAL: Ztp must be a decimal, as 14160.0, or a ratio, as 74280/7.";
   for (const [k, n] of [["unit_y", "Uy"], ["unit_x", "Ux"], ["unit", "U"]]) if (r[k] !== undefined && !(unitNum(r[k]) > 0)) return "GLOBAL: " + n + " must be a positive number of days, or a ratio as 17640/48.3.";
   { // every pair must fall within the years 1 to 9999
     const kx = KEYS.map(k => k[0]), lo = Math.min(...kx), hi = Math.max(...kx);
     const ys = r.y.mode === "value" ? [+r.y.value] : r.y.mode === "range" ? [+r.y.from, +r.y.to] : [lo, hi];
     const xs = r.x.mode === "key" ? [+r.x.x] : r.x.mode === "range" ? [+r.x.from, +r.x.to] : [lo, hi];
-    const zt = r.ztp !== undefined ? +r.ztp : 14160, uy = unitNum(r.unit_y ?? r.unit ?? "100"), ux = unitNum(r.unit_x ?? r.unit ?? "100");
+    const uy = unitNum(r.unit_y ?? r.unit ?? "100"), ux = unitNum(r.unit_x ?? r.unit ?? "100");
     for (const yv of ys) for (const xv of xs) { const z = zt + uy * yv + ux * xv; if (!(z > -700000 && z < 2900000)) return "With this Ztp and these units, a pair reads TNLDY " + Math.round(z) + ", outside the years 1 to 9999."; }
   }
   if (!r.domains.length) return "Choose at least one feed.";

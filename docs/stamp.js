@@ -1,7 +1,8 @@
 /* REVOTT stamps, in the browser: the same computation as stage/stamp.py, exactly (tests/fidelity.mjs).
 
    A pair (Y, X) reads TNLDY Z = Ztp + Uy·Y + Ux·X, REVOTT's Ztp = 14160 and Uy = Ux = 100 days unless the request
-   sets "ztp", "unit_y" and "unit_x" (days: a decimal or a ratio, as 17640/48.3; an older "unit" sets both). The
+   sets "ztp" (TNLDY: a decimal or a ratio, as 74280/7), "unit_y" and "unit_x" (days: a decimal or a ratio, as
+   17640/48.3; an older "unit" sets both). The
    variac ε, in X units, is a window of ±Ux·ε TNLDY about it; an item is stamped onto the pair when its own TNLDY -- its instant on the chosen clock, read on
    the Nsukka/Yg clock (nsukka-yg-clock.js) -- lies in the window: |Z(item) − Z(pair)| ≤ Ux·ε. All
    arithmetic is exact (BigInt fractions), so the browser's record, and its SHA-256, are the reference's.
@@ -32,6 +33,16 @@
     if (u[1] < 0n) u = [-u[0], -u[1]];
     if (u[0] <= 0n) throw new Error("the unit must be positive");
     return u;
+  }
+
+  /* A turning point in TNLDY: a decimal, or a ratio of two, as 74280/7 (stage/stamp.py ztp_of). */
+  function ztpOf(v) {
+    const s = String(v).trim(), parts = s.split("/");
+    if (parts.length === 1) return dec(s);
+    if (parts.length > 2) throw new Error("the Ztp has more than one /");
+    const a = dec(parts[0].trim()), b = dec(parts[1].trim());
+    if (b[0] === 0n) throw new Error("the Ztp's denominator must not be zero");
+    return b[0] < 0n ? [-a[0] * b[1], a[1] * -b[0]] : [a[0] * b[1], a[1] * b[0]];
   }
 
   /* An exact fraction to `places` decimals, rounded half away from zero, as stage/stamp.py fmt. */
@@ -139,7 +150,7 @@
     async function run(request, onProgress) {
       const [idx, keys] = await Promise.all([get("index.json"), get("keys.json")]);
       const eps = dec(request.eps), domains = new Set(request.domains);
-      const ztp = "ztp" in request ? dec(request.ztp) : int(14160);
+      const ztp = "ztp" in request ? ztpOf(request.ztp) : int(14160);
       const unit = k => { const v = k in request ? request[k] : request.unit; return v === undefined ? int(100) : unitOf(v); };
       const uy = unit("unit_y"), ux = unit("unit_x"), pairs = [];
       for (const y of ysOf(request.y, keys)) for (const x of xsOf(request.x, keys)) pairs.push([y, x, add(ztp, add(mul(uy, y), mul(ux, x)))]);
@@ -155,7 +166,7 @@
       rec.id = await sha256(canonical(rec));
       return rec;
     }
-    return { run, fmt, dec, unitOf };
+    return { run, fmt, dec, unitOf, ztpOf };
   }
 
   /* JSON as Python's json.dumps(obj, ensure_ascii=False, separators=(",", ":"), sort_keys=True) writes it. */

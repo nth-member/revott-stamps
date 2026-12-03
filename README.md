@@ -30,7 +30,8 @@ decimal or a ratio. A link to a GLOBAL request opens on the GLOBAL tab.
 Y, X and the keys are never altered; Ztp and the units only place them in time. A request carries `"ztp"`,
 `"unit_y"` and `"unit_x"` (strings, exact) only when they differ from REVOTT's, so a request in REVOTT's
 setting, and its record, are as before. An older `"unit"` sets both units. The variac's ε is counted in X
-units: it keeps its window in time when Ux changes, and ε follows Ux. With Y stepped by δ, ε = (Uy/Ux)·δ/2
+units: it keeps its window in time when Ux changes, and ε follows Ux. Ztp, like each unit, is a decimal or a
+ratio (`"74280/7"`), so a turning point without a finite decimal is kept exact. With Y stepped by δ, ε = (Uy/Ux)·δ/2
 tiles time.
 
 ## The clock
@@ -116,8 +117,8 @@ each item's headline, link, source and times — no summaries.
 
 ## Fidelity
 
-`tests/fidelity.mjs` runs twenty-seven requests through the browser's `docs/stamp.js` and the reference
-`stage/stamp.py`. It compares the records byte for byte, SHA-256 included: 27/27 identical. The requests are:
+`tests/fidelity.mjs` runs thirty-one requests through the browser's `docs/stamp.js` and the reference
+`stage/stamp.py`. It compares the records byte for byte, SHA-256 included: 31/31 identical. The requests are:
 
 - single pairs on every clock, a one-second window, and a pair whose TNLDY is passed over;
 - the 55,550 pairs of Y 82.30 … 83.30 by 0.01 against all 550 keys, and the 550 keys against the trumpets;
@@ -126,7 +127,9 @@ each item's headline, link, source and times — no summaries.
 - Y 24.50 against all 550 keys, and the 550 keys against X −16.5721;
 - under GLOBAL: both units at 17640/48.3, 360 and 365.25 days; Ztp = −5000.5 and 20800; REVOTT's setting
   written out; Uy alone and Ux alone; Uy = 360 with Ux = 8400/23; Uy = 360 with Ux = 100 in the feed era; and
-  an older single `"unit"`.
+  an older single `"unit"`;
+- Ztp written as a ratio: 74280/7 with both units 1000/7 (SHULAM-THE-QUEEN.1000D/7), in the feed era and in the
+  GDELT tier; −74280/7; and 582120/48.3 (33 Yg), a ratio of decimals.
 
     node tests/fidelity.mjs
 

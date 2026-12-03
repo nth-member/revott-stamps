@@ -2,8 +2,8 @@
 """Stamps, exactly: the reference that docs/stamp.js must reproduce (tests/fidelity.mjs).
 
 A pair (Y, X) reads TNLDY Z = Ztp + Uy·Y + Ux·X: REVOTT's turning point Ztp = 14160 and units Uy = Ux = 100
-days unless the request sets others ("ztp", a decimal; "unit_y" and "unit_x", in days, each a decimal or a
-ratio such as 17640/48.3; an older "unit" sets both). The variac ε, in X units, is a window of ±Ux·ε TNLDY
+days unless the request sets others ("ztp", a decimal or a ratio such as 74280/7; "unit_y" and "unit_x", in
+days, each a decimal or a ratio such as 17640/48.3; an older "unit" sets both). The variac ε, in X units, is a window of ±Ux·ε TNLDY
 about it. An item is stamped onto the pair when its own TNLDY -- its instant on the chosen clock,
 read on the Nsukka/Yg clock -- lies in that window:
 
@@ -53,12 +53,23 @@ def unit_of(v) -> F:
     return u
 
 
+def ztp_of(v) -> F:
+    """A turning point in TNLDY: a decimal, or a ratio of two, as 74280/7 (the numerator may be negative)."""
+    s = str(v).strip()
+    if "/" not in s:
+        return dec(s)
+    a, b = s.split("/")
+    if dec(b.strip()) == 0:
+        raise ValueError("the Ztp's denominator must not be zero")
+    return dec(a.strip()) / dec(b.strip())
+
+
 def zmap(request: dict) -> tuple[F, F, F]:
     """(Ztp, Uy, Ux) of a request: REVOTT's 14160, 100 days and 100 days unless it sets its own."""
     def unit(k):
         v = request.get(k, request.get("unit"))
         return UNIT if v is None else unit_of(v)
-    return (dec(request["ztp"]) if "ztp" in request else ZTP), unit("unit_y"), unit("unit_x")
+    return (ztp_of(request["ztp"]) if "ztp" in request else ZTP), unit("unit_y"), unit("unit_x")
 
 
 def fmt(v: F, places: int = 6) -> str:

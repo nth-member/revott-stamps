@@ -42,6 +42,13 @@ const cases = [
     { ztp: "-1000", unit_y: "360", unit_x: "8400/23" }),                                                                         // yJ for Y, yG for X
   R({ mode: "value", value: "24.50" }, { mode: "range", from: "-7.6", to: "-7.0" }, "0.0001", "reconciled", SIX, { unit: "17640/48.3" }), // an older "unit": both
   R({ mode: "range", from: "23.05", to: "23.15", step: "0.001" }, { mode: "key", x: "-16.5721" }, "0.0002", "reconciled", SIX, { unit_y: "360" }), // feed era, Uy ≠ Ux
+  // GLOBAL with a Ztp written as a ratio
+  R({ mode: "value", value: "71.60" }, { mode: "key", x: "0.0" }, "0.0005", "reconciled", SIX,
+    { ztp: "74280/7", unit_y: "1000/7", unit_x: "1000/7" }),                                    // SHULAM-THE-QUEEN.1000D/7, feed era: Z = 20840
+  R({ mode: "value", value: "50.0" }, { mode: "range", from: "-0.5", to: "0.5" }, "0.0001", "reconciled", SIX,
+    { ztp: "74280/7", unit_y: "1000/7", unit_x: "1000/7" }),                                    // the same, in the GDELT tier
+  R({ mode: "value", value: "313.0" }, { mode: "key", x: "0.0" }, "0.005", "reconciled", ALL, { ztp: "-74280/7" }),   // a negative ratio
+  R({ mode: "value", value: "87.9" }, { mode: "key", x: "-16.5721" }, "0.00005", "seen", SIX, { ztp: "582120/48.3" }), // 33 Yg, a ratio of decimals
 ];
 let bad = 0;
 for (const [k, req] of cases.entries()) {
